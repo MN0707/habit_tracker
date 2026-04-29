@@ -1,0 +1,55 @@
+services:
+  # ─── PostgreSQL 17 ─────────────────────────────────────────
+  db:
+    image: postgres:17-alpine
+    container_name: starter-db
+    environment:
+      POSTGRES_USER: ${DB_USER:-devuser}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-devpass123}
+      POSTGRES_DB: ${DB_NAME:-starterdb}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devuser -d starterdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ─── Adminer (DB viewer) ───────────────────────────────────
+  # ⚠️  LOCAL USE ONLY — do NOT expose this on a public server
+  adminer:
+    image: adminer:latest
+    container_name: starter-adminer
+    ports:
+      - "127.0.0.1:8080:8080"   # bound to localhost only for safety
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+      ADMINER_DESIGN: dracula
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ─── Next.js App ───────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: starter-app
+    ports:
+      - "4200:3000"
+    environment:
+      DATABASE_URL: "postgresql://devuser:devpass123@db:5432/starterdb"
+      BETTER_AUTH_SECRET: "change-me-to-something-random-in-production"
+      BETTER_AUTH_URL: "http://localhost:4200"
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./src:/app/src           # hot reload: edit code, see changes
+      - ./prisma:/app/prisma     # sync schema changes
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

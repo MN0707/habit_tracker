@@ -40,7 +40,7 @@ services:
     ports:
       - "4200:3000"
     environment:
-      DATABASE_URL: "postgresql://devuser:devpass123@db:5432/starterdb"
+      DATABASE_URL: ${DATABASE_URL:-postgresql://devuser:devpass123@db:5432/starterdb}
       BETTER_AUTH_SECRET: "change-me-to-something-random-in-production"
       BETTER_AUTH_URL: "http://localhost:4200"
       WATCHPACK_POLLING: "true"
